@@ -1,4 +1,4 @@
-# blood-mimetype
+# mimetype
 
 Tells which type a file is from its content, for Blood. It is a port of `github.com/gabriel-vasile/mimetype` 1.4.16 (MIT): the same types, checked in the same order. It needs no capabilities and has no dependencies.
 
