@@ -1,0 +1,1720 @@
+namespace mimetype
+
+// Which type a file is, from its content. Port of github.com/gabriel-vasile/mimetype 1.4.16 (MIT, see
+// LICENSE), the same types, checked in the same order.
+
+/// Only the start of a file is looked at.
+const LIMIT: u64 = 4096
+
+/// One type a line: how deep it is, its name, file ending, other names, and how to tell. That is the
+/// bytes it starts with, in hex (`@8`: at byte 8), or `=` and the name of a check in [[holds]]. A type
+/// is only considered when the one above it, one level up, is right.
+const TYPES: str = "0|image/x-xpixmap|.xpm||2f2a2058504d202a2f
+0|application/x-7z-compressed|.7z||377abcaf271c
+0|application/zip|.zip|application/x-zip,application/x-zip-compressed|=Zip
+1|application/vnd.openxmlformats-officedocument.wordprocessingml.document|.docx||=Docx
+1|application/vnd.openxmlformats-officedocument.presentationml.presentation|.pptx||=Pptx
+1|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet|.xlsx||=Xlsx
+1|application/epub+zip|.epub||6d696d65747970656170706c69636174696f6e2f657075622b7a6970@30
+1|application/vnd.android.package-archive|.apk||=APK
+1|application/java-archive|.jar|application/jar,application/jar-archive,application/x-java-archive|=Jar
+1|application/vnd.oasis.opendocument.text|.odt|application/x-vnd.oasis.opendocument.text|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874@30
+2|application/vnd.oasis.opendocument.text-template|.ott|application/x-vnd.oasis.opendocument.text-template|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e746578742d74656d706c617465@30
+1|application/vnd.oasis.opendocument.spreadsheet|.ods|application/x-vnd.oasis.opendocument.spreadsheet|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e7370726561647368656574@30
+2|application/vnd.oasis.opendocument.spreadsheet-template|.ots|application/x-vnd.oasis.opendocument.spreadsheet-template|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e73707265616473686565742d74656d706c617465@30
+1|application/vnd.oasis.opendocument.presentation|.odp|application/x-vnd.oasis.opendocument.presentation|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e70726573656e746174696f6e@30
+2|application/vnd.oasis.opendocument.presentation-template|.otp|application/x-vnd.oasis.opendocument.presentation-template|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e70726573656e746174696f6e2d74656d706c617465@30
+1|application/vnd.oasis.opendocument.graphics|.odg|application/x-vnd.oasis.opendocument.graphics|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e6772617068696373@30
+2|application/vnd.oasis.opendocument.graphics-template|.otg|application/x-vnd.oasis.opendocument.graphics-template|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e67726170686963732d74656d706c617465@30
+1|application/vnd.oasis.opendocument.formula|.odf|application/x-vnd.oasis.opendocument.formula|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e666f726d756c61@30
+1|application/vnd.oasis.opendocument.chart|.odc|application/x-vnd.oasis.opendocument.chart|6d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e6368617274@30
+1|application/vnd.sun.xml.calc|.sxc||6d696d65747970656170706c69636174696f6e2f766e642e73756e2e786d6c2e63616c63@30
+1|application/vnd.google-earth.kmz|.kmz||=KMZ
+1|application/vnd.ms-visio.drawing.main+xml|.vsdx||=Visio
+0|application/pdf|.pdf|application/x-pdf|=PDF
+0|application/vnd.fdf|.fdf||25464446
+0|application/x-ole-storage|||d0cf11e0a1b11ae1
+1|application/x-ms-installer|.msi|application/x-windows-installer,application/x-msi|=Msi
+1|application/vnd.ms-outlook|.msg||=Msg
+1|application/vnd.ms-excel|.xls|application/msexcel|=Xls
+1|application/vnd.ms-publisher|.pub||=Pub
+1|application/vnd.ms-powerpoint|.ppt|application/mspowerpoint|=Ppt
+1|application/msword|.doc|application/vnd.ms-word|=Doc
+0|application/postscript|.ps||252150532d41646f62652d
+0|image/vnd.adobe.photoshop|.psd|image/x-psd,application/photoshop|38425053
+0|application/pkcs7-signature|.p7s||=P7s
+0|application/ogg|.ogg|application/x-ogg|4f67675300
+1|audio/ogg|.oga||=OggAudio
+1|video/ogg|.ogv||=OggVideo
+0|image/png|.png||89504e470d0a1a0a
+1|image/apng|.apng|image/vnd.mozilla.apng|=Apng
+0|image/jpeg|.jpg||ffd8ff
+0|image/jxl|.jxl||ff0a 0000000c4a584c200d0a870a
+0|image/jp2|.jp2||=Jp2
+0|image/jpx|.jpf||=Jpx
+0|image/jpm|.jpm|video/jpm|=Jpm
+0|image/jxs|.jxs||0000000c4a5853200d0a870a
+0|image/gif|.gif||474946383761 474946383961
+0|image/webp|.webp||=Webp
+0|application/vnd.microsoft.portable-executable|.exe||=Exe
+0|application/x-elf|||7f454c46
+1|application/x-object|||=ElfObj
+1|application/x-executable|||=ElfExe
+1|application/x-sharedlib|.so||=ElfLib
+1|application/x-coredump|||=ElfDump
+0|application/x-archive|.a|application/x-unix-archive|213c617263683e
+1|application/vnd.debian.binary-package|.deb||64656269616e2d62696e617279@8
+0|application/x-tar|.tar||=Tar
+0|application/x-xar|.xar||78617221
+0|application/x-bzip2|.bz2||425a68
+0|application/fits|.fits|image/fits|53494d504c4520203d202020202020202020202020202020202020202054
+0|image/tiff|.tiff||49492a00 4d4d002a
+0|image/bmp|.bmp|image/x-bmp,image/x-ms-bmp|=Bmp
+0|application/vnd.lotus-1-2-3|.123||=Lotus123
+0|image/x-icon|.ico||00000100 00000200
+0|audio/flac|.flac||664c614300000022
+0|audio/midi|.midi|audio/mid,audio/sp-midi,audio/x-mid,audio/x-midi|4d546864
+0|audio/ape|.ape||4d414320960f0000340000001800000090e3
+0|audio/musepack|.mpc||4d50434b
+0|audio/amr|.amr|audio/amr-nb|2321414d52
+0|audio/wav|.wav|audio/x-wav,audio/vnd.wave,audio/wave|=Wav
+0|audio/aiff|.aiff|audio/x-aiff|=Aiff
+0|audio/basic|.au||2e736e64
+0|video/mpeg|.mpeg||=Mpeg
+0|video/quicktime|.mov||=QuickTime
+0|video/mp4|.mp4||=Mp4
+1|image/avif|.avif||61766966@8 61766973@8
+1|video/3gpp|.3gp|video/3gp,audio/3gpp|33677031@8 33677032@8 33677033@8 33677034@8 33677035@8 33677036@8 33677037@8 33677337@8 33676536@8 33676537@8 33676736@8
+1|video/3gpp2|.3g2|video/3g2,audio/3gpp2|33673234@8 33673235@8 33673236@8 33673261@8 33673262@8 33673263@8 4b444449@8
+1|audio/mp4|.mp4|audio/x-mp4a|46344120@8 46344220@8 4d344220@8 4d345020@8 4d534e56@8 4e444153@8
+1|video/quicktime|.mqv||6d717420@8
+1|audio/x-m4a|.m4a||4d344120@8
+1|video/x-m4v|.m4v||4d345620@8 4d345648@8 4d345650@8
+1|image/heic|.heic||68656963@8 68656978@8
+1|image/heic-sequence|.heic||68657663@8 68657678@8
+1|image/heif|.heif||6d696631@8 6865696d@8 68656973@8 61766963@8
+1|image/heif-sequence|.heif||6d736631@8 6865766d@8 68657673@8 61766373@8
+1|video/mj2|.mj2||6d6a3273@8 6d6a7032@8 4d46534d@8 4d475356@8
+1|video/vnd.dvb.file|.dvb||64627931@8 64736d73@8 64747331@8 64747332@8 64747333@8 64786f20@8 646d6231@8 646d7066@8 64726331@8 64763161@8 64763162@8 64763261@8 64763262@8 64763361@8 64763362@8 64767231@8 64767431@8 656d7367@8
+0|video/webm|.webm|audio/webm|=WebM
+0|video/x-msvideo|.avi|video/avi,video/msvideo|=Avi
+0|video/x-flv|.flv||464c5601
+0|video/matroska|.mkv|video/x-matroska|=Mkv
+0|video/x-ms-asf|.asf|video/asf,video/x-ms-wmv|3026b2758e66cf11a6d900aa0062ce6c
+0|audio/aac|.aac||=AAC
+0|audio/x-unknown|.voc||437265617469766520566f6963652046696c65
+0|application/vnd.apple.mpegurl|.m3u|audio/mpegurl,application/x-mpegurl|234558544d33550a 234558544d33550d0a
+0|application/vnd.rn-realmedia-vbr|.rmvb||2e524d46
+0|application/gzip|.gz|application/x-gzip,application/x-gunzip,application/gzipped,application/gzip-compressed,application/x-gzip-compressed,gzip/document|1f8b
+0|application/x-java-applet|.class||=Class
+0|application/x-shockwave-flash|.swf||435753 465753 5a5753
+0|application/x-chrome-extension|.crx||=CRX
+0|font/ttf|.ttf|font/sfnt,application/x-font-ttf,application/font-sfnt|=Ttf
+0|font/woff|.woff||774f4646
+0|font/woff2|.woff2||774f4632
+0|font/otf|.otf||=Otf
+0|font/collection|.ttc||=Ttc
+0|application/vnd.ms-fontobject|.eot||=Eot
+0|application/wasm|.wasm||0061736d
+0|application/vnd.shx|.shx||0000270a
+1|application/vnd.shp|.shp||=Shp
+0|application/x-dbf|.dbf||=Dbf
+0|application/dicom|.dcm||=Dcm
+0|application/vnd.rar|.rar|application/x-rar-compressed,application/x-rar|526172211a0700 526172211a070100
+0|image/vnd.djvu|.djvu||=DjVu
+0|application/x-mobipocket-ebook|.mobi||424f4f4b4d4f4249@60
+0|application/x-ms-reader|.lit||49544f4c49544c53
+0|image/bpg|.bpg||425047fb
+0|application/cbor|.cbor||d9d9f7
+0|application/vnd.sqlite3|.sqlite|application/x-sqlite3|53514c69746520666f726d6174203300
+0|image/vnd.dwg|.dwg|image/x-dwg,application/acad,application/x-acad,application/autocad_dwg,application/dwg,application/x-dwg,application/x-autocad,drawing/dwg|=Dwg
+0|application/vnd.nintendo.snes.rom|.nes||4e45531a
+0|application/x-ms-shortcut|.lnk||4c00000001140200
+0|application/x-mach-binary|.macho||=MachO
+0|audio/qcelp|.qcp||=Qcp
+0|image/x-icns|.icns||69636e73
+0|image/vnd.radiance|.hdr||233f52414449414e43450a
+0|application/marc|.mrc||=Marc
+0|application/x-msaccess|.mdb||5374616e64617264204a6574204442@4
+0|application/x-msaccess|.accdb||5374616e6461726420414345204442@4
+0|application/zstd|.zst||=Zstd
+0|application/vnd.ms-cab-compressed|.cab||4d53434600000000
+0|application/x-rpm|.rpm||edabeedb 6472706d
+0|application/x-xz|.xz||fd377a585a00
+0|application/lzip|.lz|application/x-lzip|4c5a4950
+0|application/x-bittorrent|.torrent||64383a616e6e6f756e6365
+0|application/x-cpio|.cpio||=Cpio
+0|application/tzif|||=TzIf
+0|image/x-xcf|.xcf||67696d7020786366
+0|image/x-gimp-pat|.pat||47504154@20
+0|image/x-gimp-gbr|.gbr||47494d50@20
+0|model/gltf-binary|.glb||676c544602000000 676c544601000000
+0|application/x-installshield|.cab||=InstallShieldCab
+0|image/jxr|.jxr|image/vnd.ms-photo|4949bc01
+0|application/vnd.apache.parquet|.parquet|application/x-parquet|50415231
+0|application/onenote|.one||e4525c7b8cd8a74daeb15378d02996d3
+0|application/vnd.ms-htmlhelp|.chm||495453460300000060000000
+0|application/vnd.wordperfect|.wpd||=WPD
+0|image/vnd.dxf|.dxf||2020300a53454354494f4e0a 2020300d0a53454354494f4e0d0a 300a53454354494f4e0a 300d0a53454354494f4e0d0a
+0|application/grib|.grb||=GRIB
+0|application/zlib|||=Zlib
+0|application/x-os2-inf|.inf||485350019b00
+0|application/x-os2-hlp|.hlp||485350109b00
+0|application/vnd.framemaker|.fm||=FrameMaker
+0|application/bufr|.bufr||=BUFR
+0|application/x-bytecode.python|.pyc||=Pyc
+0|application/vnd.tcpdump.pcap|.pcap||=Pcap
+0|audio/mpeg|.mp3|audio/x-mpeg,audio/mp3|=MP3
+0|text/plain|.txt||=Text
+1|image/svg+xml|.svg||=Svg
+1|text/html|.html||=HTML
+1|text/xml|.xml|application/xml|=XML
+2|application/rss+xml|.rss|text/rss|=Rss
+2|application/atom+xml|.atom||=Atom
+2|model/x3d+xml|.x3d||=X3d
+2|application/vnd.google-earth.kml+xml|.kml||=Kml
+2|application/x-xliff+xml|.xlf||=Xliff
+2|model/vnd.collada+xml|.dae||=Collada
+2|application/gml+xml|.gml||=Gml
+2|application/gpx+xml|.gpx||=Gpx
+2|application/vnd.garmin.tcx+xml|.tcx||=Tcx
+2|application/x-amf|.amf||=Amf
+2|application/vnd.ms-package.3dmanufacturing-3dmodel+xml|.3mf||=Threemf
+2|application/vnd.adobe.xfdf|.xfdf||=Xfdf
+2|application/owl+xml|.owl||=Owl2
+2|application/xhtml+xml|.html||=XHTML
+2|application/vnd.cyclonedx+xml|.xml||=CDXXML
+1|text/x-php|.php||=Php
+1|text/javascript|.js|application/x-javascript,application/javascript|=Js
+1|text/x-lua|.lua||=Lua
+1|text/x-perl|.pl||=Perl
+1|text/x-python|.py|text/x-script.python,application/x-python|=Python
+1|text/x-ruby|.rb|application/x-ruby|=Ruby
+1|application/json|.json||=JSON
+2|application/geo+json|.geojson||=GeoJSON
+2|application/json|.har||=HAR
+2|model/gltf+json|.gltf||=GLTF
+2|application/vnd.cyclonedx+json|.json||=CDXJSON
+1|application/x-ndjson|.ndjson||=NdJSON
+1|text/rtf|.rtf|application/rtf|7b5c727466
+1|application/x-subrip|.srt|application/x-srt,text/x-srt|=Srt
+1|text/x-tcl|.tcl|application/x-tcl|=Tcl
+1|text/csv|.csv||=CSV
+1|text/tab-separated-values|.tsv||=TSV
+1|text/vcard|.vcf||=VCard
+1|text/calendar|.ics||=ICalendar
+1|application/warc|.warc||574152432f312e30 574152432f312e31
+1|text/vtt|.vtt||=Vtt
+1|text/x-shellscript|.sh|text/x-sh,application/x-shellscript,application/x-sh|=Shell
+1|image/x-portable-bitmap|.pbm||=NetPBM
+1|image/x-portable-graymap|.pgm||=NetPGM
+1|image/x-portable-pixmap|.ppm||=NetPPM
+1|image/x-portable-arbitrarymap|.pam||=NetPAM
+1|message/rfc822|.eml||=RFC822
+1|text/vnd.familysearch.gedcom|.ged||=GEDCOM"
+
+pub struct Kind {
+    /// The type, with the text encoding where there is one: `text/plain; charset=utf-8`.
+    pub name: str
+    /// `.png`, or empty.
+    pub ending: str
+    priv plain: str
+    priv others: Vec<str>
+}
+
+pub fn detect(data: [u8]) -> Kind {
+    let raw = data[0..std.num.min(data.len(), LIMIT)]
+    let found = Kind { name: "application/octet-stream", ending: "", plain: "application/octet-stream", others: [] }
+    // The depth of the types that may still fit better than the one found.
+    let depth: u64 = 0
+    for line in split(TYPES, '\n') {
+        let part = split(line, '|')
+        let level = std.num.parse_u64(part[0]) ?? 0
+        if level < depth { break }
+        if level > depth || !fits(raw, part[4]) { continue }
+        found = Kind { name: part[1].clone(), ending: part[2].clone(), plain: part[1].clone(), others: if part[3] == "" { [] } else { split(part[3], ',') } }
+        depth += 1
+    }
+    let start = raw[0..std.num.min(raw.len(), 1024)]
+    let set = if found.plain == "text/plain" {
+        plain_charset(start)
+    } else if found.plain == "text/html" {
+        html_charset(start)
+    } else if found.plain == "text/xml" {
+        xml_charset(start)
+    } else {
+        ""
+    }
+    if set != "" { found.name = "${found.plain}; charset=$set" }
+    found
+}
+
+/// Whether the file is of the type `name`, or `name` is another name for its type.
+pub fn Kind.is(k: Kind, name: str) -> bool {
+    let end = std.text.find(name, ";") ?? name.len()
+    let want = std.text.ascii_lower_str(name[0..end].trim())
+    want == k.plain || k.others.contains(want)
+}
+
+priv fn fits(raw: [u8], rule: str) -> bool {
+    if rule.starts_with("=") { return holds(raw, rule[1..rule.len()].clone()) }
+    for x in split(rule, ' ') {
+        let cut = std.text.find(x, "@") ?? x.len()
+        let at = if cut < x.len() { std.num.parse_u64(x[cut + 1..x.len()]) ?? 0 } else { 0 }
+        // An MP4 file's brand counts only when the file has a whole header.
+        if at == 8 && cut == 8 && raw.len() < 12 { continue }
+        if hex_at(raw, at, x[0..cut].clone()) { return true }
+    }
+    false
+}
+
+/// Whether the bytes `hex` spells are at `at`.
+fn hex_at(raw: [u8], at: u64, hex: str) -> bool {
+    let n = hex.len() / 2
+    if at + n > raw.len() { return false }
+    for i in 0..n {
+        let hi = std.enc.hex_nibble(hex.byte(i * 2)) ?? 0
+        let lo = std.enc.hex_nibble(hex.byte(i * 2 + 1)) ?? 0
+        if raw[at + i] != hi * 16 + lo { return false }
+    }
+    true
+}
+
+fn text_at(raw: [u8], at: u64, want: str) -> bool {
+    if at + want.len() > raw.len() { return false }
+    for i in 0..want.len() { if raw[at + i] != want.byte(i) { return false } }
+    true
+}
+
+fn starts(raw: [u8], want: str) -> bool { text_at(raw, 0, want) }
+
+/// Where `want` is, from `at` on.
+fn find(raw: [u8], at: u64, want: str) -> Option<u64> {
+    let i = at
+    while i + want.len() <= raw.len() {
+        if text_at(raw, i, want) { return .Some(i) }
+        i += 1
+    }
+    .None
+}
+
+/// Numbers of the file; 0 past its end.
+fn be32(raw: [u8], at: u64) -> u32 {
+    if at + 4 > raw.len() { return 0 }
+    (raw[at].to_u32() << 24) | (raw[at + 1].to_u32() << 16) | (raw[at + 2].to_u32() << 8) | raw[at + 3].to_u32()
+}
+
+fn le32(raw: [u8], at: u64) -> u32 {
+    if at + 4 > raw.len() { return 0 }
+    (raw[at + 3].to_u32() << 24) | (raw[at + 2].to_u32() << 16) | (raw[at + 1].to_u32() << 8) | raw[at].to_u32()
+}
+
+fn le16(raw: [u8], at: u64) -> u32 {
+    if at + 2 > raw.len() { return 0 }
+    (raw[at + 1].to_u32() << 8) | raw[at].to_u32()
+}
+
+fn has_u32(list: [u32], x: u32) -> bool {
+    for y in list { if y == x { return true } }
+    false
+}
+
+/// The checks that need more than a list of bytes, by the name of the Go function.
+priv fn holds(raw: [u8], name: str) -> bool {
+    let n = raw.len()
+    match name {
+        "Zip" => is_zip(raw, 0)
+        "Docx" => is_office(raw, "word/")
+        "Pptx" => is_office(raw, "ppt/")
+        "Xlsx" => is_office(raw, "xl/")
+        "Visio" => is_office(raw, "visio/")
+        "APK" => is_apk(raw)
+        "Jar" => is_jar(raw)
+        "KMZ" => zip_has(raw, ["doc.kml"], 100)
+        "PDF" => find(raw[0..std.num.min(n, 1024)], 0, "%PDF-").is_some()
+        "Msi" => ole_kind(raw) == OLE_INSTALLER
+        "Msg" => is_ole(raw, OLE_MESSAGE, ["0b0d020000000000c000000000000046"])
+        "Xls" => is_xls(raw)
+        "Pub" => has_class(raw, "011202000000000000c0000000000046")
+        "Ppt" => is_ppt(raw)
+        "Doc" => is_ole(raw, OLE_WORD, ["0609020000000000c000000000000046", "0009020000000000c000000000000046", "0709020000000000c000000000000046"])
+        "P7s" => is_p7s(raw)
+        "OggAudio" => n >= 37 && (text_at(raw, 28, "\u{7f}FLAC") || text_at(raw, 28, "\u{1}vorbis") || text_at(raw, 28, "OpusHead") || text_at(raw, 28, "Speex   "))
+        "OggVideo" => n >= 37 && (hex_at(raw, 28, "807468656f7261") || hex_at(raw, 28, "6669736865616400") || hex_at(raw, 28, "01766964656f000000"))
+        "Apng" => is_apng(raw)
+        "Jp2" => is_jpeg2000(raw, "jp2 ")
+        "Jpx" => is_jpeg2000(raw, "jpx ")
+        "Jpm" => is_jpeg2000(raw, "jpm ")
+        "Webp" => is_iff(raw, "RIFF", "WEBP")
+        "Wav" => is_iff(raw, "RIFF", "WAVE")
+        "Aiff" => is_iff(raw, "FORM", "AIFF")
+        "Qcp" => is_iff(raw, "RIFF", "QLCM")
+        "Avi" => n > 16 && starts(raw, "RIFF") && text_at(raw, 8, "AVI LIST")
+        "Exe" => starts(raw, "MZ")
+        "ElfObj" => is_elf(raw, 1)
+        "ElfExe" => is_elf(raw, 2)
+        "ElfLib" => is_elf(raw, 3)
+        "ElfDump" => is_elf(raw, 4)
+        "Tar" => is_tar(raw)
+        "Bmp" => n >= 18 && starts(raw, "BM") && has_u32([48, 24, 16, 64, 52, 56, 40, 124, 108], le32(raw, 14))
+        "Lotus123" => n > 20 && ((be32(raw, 0) == 0x200 && raw[6] != 0 && raw[7] == 0) || (be32(raw, 0) == 0x1a00 && raw[20] > 0 && raw[20] < 32))
+        "Mpeg" => n > 3 && hex_at(raw, 0, "000001") && raw[3] >= 0xB0 && raw[3] <= 0xBF
+        "QuickTime" => is_quicktime(raw)
+        "Mp4" => n >= 12 && raw[0] == 0 && text_at(raw, 4, "ftyp")
+        "WebM" => is_matroska(raw, "webm")
+        "Mkv" => is_matroska(raw, "matroska")
+        "AAC" => n > 1 && raw[0] == 0xFF && (raw[1] == 0xF1 || raw[1] == 0xF9)
+        "Class" => n >= 8 && be32(raw, 0) == 0xcafebabe && raw[7] > 30
+        "MachO" => (n >= 8 && be32(raw, 0) == 0xcafebabe && raw[7] < 0x14) || has_u32([0xfeedface, 0xfeedfacf], be32(raw, 0)) || has_u32([0xfeedface, 0xfeedfacf], le32(raw, 0))
+        "CRX" => n >= 16 && starts(raw, "Cr24") && is_zip(raw, 16 + le32(raw, 8).to_u64() + le32(raw, 12).to_u64())
+        "Ttf" => n >= 16 && hex_at(raw, 0, "00010000") && FONT_TABLES.contains(std.text.from_utf8_lossy(raw[12..16])) && !std.text.from_utf8_lossy(raw[12..16]).contains("|")
+        "Otf" => n > 48 && hex_at(raw, 0, "4f54544f00") && find(raw[12..48], 0, "CFF ").is_some()
+        "Ttc" => n > 7 && starts(raw, "ttcf") && (hex_at(raw, 4, "00010000") || hex_at(raw, 4, "00020000"))
+        "Eot" => n > 35 && text_at(raw, 34, "LP") && (hex_at(raw, 8, "020001") || hex_at(raw, 8, "010000") || hex_at(raw, 8, "020002"))
+        "Shp" => is_shp(raw)
+        "Dbf" => is_dbf(raw)
+        "Dcm" => text_at(raw, 128, "DICM")
+        "DjVu" => starts(raw, "AT&TFORM") && (text_at(raw, 12, "DJVM") || text_at(raw, 12, "DJVU") || text_at(raw, 12, "DJVI") || text_at(raw, 12, "THUM"))
+        "Dwg" => starts(raw, "AC") && n >= 6 && DWG_VERSIONS.contains(std.text.from_utf8_lossy(raw[2..6])) && !std.text.from_utf8_lossy(raw[2..6]).contains("|")
+        "Marc" => is_marc(raw)
+        "Zstd" => (le32(raw, 0) >= 0xFD2FB522 && le32(raw, 0) <= 0xFD2FB528) || (le32(raw, 0) >= 0x184D2A50 && le32(raw, 0) <= 0x184D2A5F)
+        "Cpio" => n >= 6 && (le16(raw, 0) == 0x71c7 || starts(raw, "070707") || starts(raw, "070701") || starts(raw, "070702"))
+        "TzIf" => n >= 44 && starts(raw, "TZif") && be32(raw, 36) != 0 && (raw[4] == 0 || raw[4] == 0x32 || raw[4] == 0x33)
+        "InstallShieldCab" => n > 7 && starts(raw, "ISc(") && raw[6] == 0 && (raw[7] == 1 || raw[7] == 2 || raw[7] == 4)
+        "WPD" => n >= 10 && hex_at(raw, 0, "ff575043") && raw[8] == 1 && raw[9] == 10
+        "GRIB" => n > 7 && starts(raw, "GRIB") && (raw[7] == 1 || raw[7] == 2)
+        "BUFR" => n > 7 && starts(raw, "BUFR") && (raw[7] == 3 || raw[7] == 4)
+        "Zlib" => n > 1 && raw[0] == 'x' && (raw[0].to_u32() * 256 + raw[1].to_u32()) % 31 == 0 && !is_text(raw)
+        "FrameMaker" => (starts(raw, "<MakerFile") || starts(raw, "<MakerDictionary") || matches(raw, 0, "<BOOKFILE", NO_CASE).is_some()) && has_byte(raw[0..std.num.min(n, 512)], 0)
+        "Pyc" => is_pyc(raw)
+        "Pcap" => has_u32([0xa1b2c3d4, 0xa1b23c4d], be32(raw, 0)) || has_u32([0xa1b2c3d4, 0xa1b23c4d], le32(raw, 0))
+        "MP3" => is_mp3(raw)
+        "Text" => is_text(raw)
+        _ => holds_text(raw, name)
+    }
+}
+
+const FONT_TABLES: str = "acnt|ankr|avar|bdat|bhed|bloc|bsln|cmap|cvar|cvt |EBSC|fdsc|feat|fmtx|fond|fpgm|fvar|gasp|gcid|glyf|gvar|hdmx|head|hhea|hmtx|hvgl|hvpm|just|kern|kerx|lcar|loca|ltag|maxp|meta|mort|morx|name|opbd|OS/2|GSUB|GPOS|BASE|JSTF|GDEF|MATH|CBDT|CBLC|CFF |CFF2|COLR|CPAL|DSIG|EBDT|EBLC|HVAR|LTSH|MERG|MVAR|PCLT|post|prep|sbix|STAT|SVG |VDMX|vhea|vmtx|VORG|VVAR"
+const DWG_VERSIONS: str = "1.40|1.50|2.10|1002|1003|1004|1006|1009|1012|1014|1015|1018|1021|1024|1032"
+
+fn has_byte(raw: [u8], c: u8) -> bool {
+    for x in raw { if x == c { return true } }
+    false
+}
+
+priv fn is_iff(raw: [u8], container: str, format: str) -> bool { raw.len() > 12 && starts(raw, container) && text_at(raw, 8, format) }
+
+priv fn is_elf(raw: [u8], t: u8) -> bool { raw.len() > 17 && ((raw[16] == t && raw[17] == 0) || (raw[16] == 0 && raw[17] == t)) }
+
+priv fn is_jpeg2000(raw: [u8], brand: str) -> bool { raw.len() >= 24 && (text_at(raw, 4, "jP  ") || text_at(raw, 4, "jP2 ")) && text_at(raw, 20, brand) }
+
+priv fn is_apng(raw: [u8]) -> bool {
+    let at: u64 = 8
+    for _ in 0..32 {
+        if at >= raw.len() { return false }
+        let size = be32(raw, at)
+        // Go steps over the size only when it is whole.
+        if at + 4 <= raw.len() { at += 4 }
+        if text_at(raw, at, "acTL") { return true }
+        if text_at(raw, at, "IDAT") { return false }
+        // Go adds in 32 bits.
+        let step = (size.to_u64() + 8) % 4294967296
+        if at + step > raw.len() { return false }
+        at += step
+    }
+    false
+}
+
+priv fn is_quicktime(raw: [u8]) -> bool {
+    if raw.len() < 12 { return false }
+    if text_at(raw, 4, "ftypqt  ") || text_at(raw, 4, "ftypmoov") { return raw[0] == 0 }
+    for a in ["moov", "mdat", "free", "skip", "pnot"] { if text_at(raw, 4, a) && raw[8] == 0 { return true } }
+    hex_at(raw, 0, "0000000877696465")
+}
+
+priv fn is_matroska(raw: [u8], kind: str) -> bool {
+    if !hex_at(raw, 0, "1a45dfa3") { return false }
+    let at: u64 = 0
+    while at + 2 <= raw.len() && !(raw[at] == 0x42 && raw[at + 1] == 0x82) { at += 1 }
+    if raw.len() <= at + 2 { return false }
+    at += 2
+    let width: u64 = 1
+    let mask: u8 = 128
+    while width < 8 && (raw[at] & mask) == 0 {
+        mask = mask >> 1
+        width += 1
+    }
+    text_at(raw, at + width, kind)
+}
+
+priv fn is_p7s(raw: [u8]) -> bool {
+    if starts(raw, "-----BEGIN PKCS7") { return true }
+    if raw.len() < 20 || raw[0] != 0x30 || raw[1] < 0x80 || raw[1] > 0x84 { return false }
+    hex_at(raw, 2 + (raw[1] - 0x80).to_u64(), "06092a864886f70d0107")
+}
+
+priv fn is_tar(raw: [u8]) -> bool {
+    if raw.len() < 512 { return false }
+    for i in 0..93 { if hex_at(raw, i, "2f67706b672d3100") { return false } }
+    let from: u64 = 148
+    let to: u64 = 156
+    while from < to && (raw[from] == ' ' || raw[from] == 0) { from += 1 }
+    while to > from && (raw[to - 1] == ' ' || raw[to - 1] == 0) { to -= 1 }
+    if from == to { return false }
+    let want: i64 = 0
+    while from < to && raw[from] != 0 {
+        if raw[from] < '0' || raw[from] > '7' { return false }
+        want = want * 8 + (raw[from] - '0').to_i64()
+        from += 1
+    }
+    let (plain, signed) = (0i64, 0i64)
+    for i in 0..512 {
+        let c: u8 = if i >= 148 && i < 156 { ' ' } else { raw[i] }
+        plain += c.to_i64()
+        signed += if c >= 128 { c.to_i64() - 256 } else { c.to_i64() }
+    }
+    want == plain || want == signed
+}
+
+priv fn is_shp(raw: [u8]) -> bool {
+    if raw.len() < 112 || be32(raw, 0) != 9994 || le32(raw, 28) != 1000 { return false }
+    for i in 1..6 { if be32(raw, i * 4) != 0 { return false } }
+    has_u32([0, 1, 3, 5, 8, 11, 13, 15, 18, 21, 23, 25, 28, 31], le32(raw, 108))
+}
+
+priv fn is_dbf(raw: [u8]) -> bool {
+    if raw.len() < 68 { return false }
+    if raw[2] == 0 || raw[2] > 12 || raw[3] == 0 || raw[3] > 31 { return false }
+    if raw[12] != 0 || raw[13] != 0 || raw[30] != 0 || raw[31] != 0 || raw[28] > 1 { return false }
+    has_u32([0x02, 0x03, 0x04, 0x05, 0x30, 0x31, 0x32, 0x42, 0x62, 0x7B, 0x82, 0x83, 0x87, 0x8A, 0x8B, 0x8E, 0xB3, 0xCB, 0xE5, 0xF5, 0xF4, 0xFB], raw[0].to_u32())
+}
+
+priv fn is_marc(raw: [u8]) -> bool {
+    if raw.len() < 24 || !text_at(raw, 20, "4500") { return false }
+    for i in 0..5 { if raw[i] < '0' || raw[i] > '9' { return false } }
+    has_byte(raw[0..std.num.min(raw.len(), 2048)], 0x1E)
+}
+
+const PYC: [u32; 89] = [
+    0x02099900, 0x03099900, 0x892e0d0a, 0x04170d0a, 0x994e0d0a, 0xfcc40d0a, 0xfdc40d0a, 0x87c60d0a, 0x88c60d0a, 0x2aeb0d0a, 0x2beb0d0a, 0x2ded0d0a,
+    0x2eed0d0a, 0x3bf20d0a, 0x3cf20d0a, 0x45f20d0a, 0x59f20d0a, 0x63f20d0a, 0x6df20d0a, 0x6ef20d0a, 0x77f20d0a, 0x81f20d0a, 0x8bf20d0a, 0x8cf20d0a,
+    0x95f20d0a, 0x9ff20d0a, 0xa9f20d0a, 0xb3f20d0a, 0xb4f20d0a, 0xc7f20d0a, 0xd1f20d0a, 0xd2f20d0a, 0xdbf20d0a, 0xe5f20d0a, 0xeff20d0a, 0xf9f20d0a,
+    0x03f30d0a, 0x04f30d0a, 0x0af30d0a, 0xb80b0d0a, 0xc20b0d0a, 0xcc0b0d0a, 0xd60b0d0a, 0xe00b0d0a, 0xea0b0d0a, 0xf40b0d0a, 0xf50b0d0a, 0xff0b0d0a,
+    0x090c0d0a, 0x130c0d0a, 0x1d0c0d0a, 0x1f0c0d0a, 0x270c0d0a, 0x3b0c0d0a, 0x450c0d0a, 0x4f0c0d0a, 0x580c0d0a, 0x620c0d0a, 0x6c0c0d0a, 0x760c0d0a,
+    0x800c0d0a, 0x8a0c0d0a, 0x940c0d0a, 0x9e0c0d0a, 0xb20c0d0a, 0xbc0c0d0a, 0xc60c0d0a, 0xd00c0d0a, 0xda0c0d0a, 0xe40c0d0a, 0xee0c0d0a, 0xf80c0d0a,
+    0x020d0d0a, 0x0c0d0d0a, 0x160d0d0a, 0x170d0d0a, 0x200d0d0a, 0x210d0d0a, 0x2a0d0d0a, 0x2b0d0d0a, 0x2c0d0d0a, 0x2d0d0d0a, 0x2f0d0d0a, 0x300d0d0a,
+    0x310d0d0a, 0x320d0d0a, 0x330d0d0a, 0x3e0d0d0a, 0x3f0d0d0a,
+]
+
+priv fn is_pyc(raw: [u8]) -> bool {
+    if raw.len() < 8 { return false }
+    if has_u32(PYC, be32(raw, 0)) { return true }
+    if raw[2] != 0x0d || raw[3] != 0x0a || le32(raw, 4) > 3 { return false }
+    raw[1] == 0x0d || raw[1] == 0x0e || has_u32([240, 256, 336, 384, 416], le16(raw, 0))
+}
+
+// ---- Zip files -----------------------------------------------------------------------------
+
+priv fn is_zip(raw: [u8], at: u64) -> bool {
+    if at + 4 > raw.len() || !text_at(raw, at, "PK") { return false }
+    (raw[at + 2] == 3 || raw[at + 2] == 5 || raw[at + 2] == 7) && (raw[at + 3] == 4 || raw[at + 3] == 6 || raw[at + 3] == 8)
+}
+
+/// Where the name of the next file in the zip starts and ends, from `at` on.
+priv fn next_file(raw: [u8], at: u64) -> Option<(u64, u64)> {
+    let head = find(raw, at, "PK\u{3}\u{4}") ?? return .None
+    if head + 0x1E > raw.len() { return .None }
+    let from = head + 0x1E
+    let to = from + le16(raw, head + 0x1A).to_u64()
+    if to > raw.len() { .None } else { .Some((from, to)) }
+}
+
+/// Whether one of the first `most` files is named in `names`.
+priv fn zip_has(raw: [u8], names: [str], most: u64) -> bool {
+    let at: u64 = 0
+    for _ in 0..most {
+        let (from, to) = next_file(raw, at) ?? return false
+        if from == to { return false }
+        for x in names { if x.len() == to - from && text_at(raw, from, x) { return true } }
+        // Go looks on from the start of the name.
+        at = from
+    }
+    false
+}
+
+/// Whether the file holds the folder `folder` of a Word, Excel, PowerPoint or Visio document.
+priv fn is_office(raw: [u8], folder: str) -> bool {
+    let at: u64 = 0
+    for i in 0..100 {
+        let (from, to) = next_file(raw, at) ?? return false
+        if from == to { return false }
+        let name = raw[from..to]
+        if starts(name, folder) { return true }
+        if i == 0 && !(name.len() == 19 && starts(name, "[Content_Types].xml")) {
+            let known = false
+            for x in ["_rels/", "docProps/", "customXml/", "[trash]/"] { if starts(name, x) { known = true } }
+            if !known { return false }
+        }
+        at = from
+    }
+    false
+}
+
+priv fn is_jar(raw: [u8]) -> bool {
+    // The first file has the extra field 0xCAFE.
+    if raw.len() >= 0x1C {
+        let at = 0x1C + le16(raw, 0x1A).to_u64() + 2
+        if at > raw.len() { at = 0x1C }
+        if at + 2 <= raw.len() && le16(raw, at) == 0xCAFE { return true }
+    } else if raw.len() < 0x1A && raw.len() >= 2 {
+        // Go doesn't move when there is less.
+        let at = 2 + le16(raw, 0).to_u64() + 2
+        if at > raw.len() { at = 2 }
+        if at + 2 <= raw.len() && le16(raw, at) == 0xCAFE { return true }
+    }
+    zip_has(raw, ["META-INF/", "META-INF/MANIFEST.MF"], 1)
+}
+
+priv fn is_apk(raw: [u8]) -> bool {
+    // An empty first entry, which Android's zipflinger leaves.
+    if find(raw, 0, "PK\u{3}\u{4}").is_some() && raw.len() >= 30 {
+        if le16(raw, 8) == 0 && le32(raw, 14) == 0 && le32(raw, 18) == 0 && le32(raw, 22) == 0 && le16(raw, 26) == 0 && 30 + le16(raw, 28).to_u64() <= raw.len() { return true }
+    }
+    zip_has(raw, ["AndroidManifest.xml", "META-INF/com/android/build/gradle/app-metadata.properties", "classes.dex", "resources.arsc", "res/drawable"], 100)
+}
+
+// ---- MP3 -----------------------------------------------------------------------------------
+
+priv fn is_mp3(raw: [u8]) -> bool {
+    if raw.len() < 3 { return false }
+    if raw.len() >= 10 && starts(raw, "ID3") && raw[3] >= 2 && raw[3] <= 4 && raw[4] == 0 && (raw[5] & 15) == 0 && (raw[6] | raw[7] | raw[8] | raw[9]) < 128 && (raw[6] | raw[7] | raw[8] | raw[9]) != 0 { return true }
+    let first = raw[0].to_u32() * 256 + raw[1].to_u32()
+    if has_u32([0xFFFA, 0xFFF2, 0xFFE2, 0xFFFC, 0xFFF4], first & 0xFFFE) { return true }
+    if starts(raw, "MO3") || hex_at(raw, 0, "00000140000000030000") { return false }
+    let i: u64 = 0
+    while i + 4 < std.num.min(raw.len(), 2052) {
+        if is_frame(raw, i) {
+            let size = frame_size(raw, i)
+            if i + size <= raw.len() && frames_follow(raw, i) { return true }
+            if i == 0 && size == raw.len() { return true }
+        }
+        i += 1
+    }
+    false
+}
+
+/// Whether an MP3 frame's header may be here.
+priv fn is_frame(raw: [u8], i: u64) -> bool {
+    if i + 4 > raw.len() || raw[i] != 0xFF { return false }
+    let (b, c) = (raw[i + 1], raw[i + 2])
+    ((b & 0xF0) == 0xF0 || (b & 0xFE) == 0xE2) && ((b >> 1) & 3) == 1 && (c >> 4) != 15 && ((c >> 2) & 3) != 3 && (raw[i + 3] & 3) != 2 && (c & 0xF0) != 0
+}
+
+const RATES: [u64; 30] = [0, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 0, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160]
+
+priv fn frame_size(raw: [u8], i: u64) -> u64 {
+    let (b, c) = (raw[i + 1], raw[i + 2])
+    let first = (b & 8) != 0
+    let rate = 2 * RATES[(c >> 4).to_u64() + if first { 15 } else { 0 }]
+    let hz: u64 = match (c >> 2) & 3 { 0 => 44100, 1 => 48000, _ => 32000 }
+    if !first { hz = hz / 2 }
+    if (b & 16) == 0 { hz = hz / 2 }
+    let samples: u64 = if (b & 14) == 2 { 576 } else { 1152 }
+    samples * rate * 125 / hz + if (c & 2) != 0 { 1 } else { 0 }
+}
+
+priv fn frames_follow(raw: [u8], from: u64) -> bool {
+    let i = from + frame_size(raw, from)
+    for n in 0..10 {
+        if i + 4 > raw.len() { return n >= 2 }
+        if !is_frame(raw, i) || ((raw[i + 1] ^ raw[from + 1]) & 0xFE) != 0 || ((raw[i + 2] ^ raw[from + 2]) & 0x0C) != 0 { return false }
+        i += frame_size(raw, i)
+    }
+    true
+}
+
+// ---- Old Office files ----------------------------------------------------------------------
+
+const OLE_ANY: u8 = 0
+const OLE_INSTALLER: u8 = 1
+const OLE_WORD: u8 = 2
+const OLE_POWERPOINT: u8 = 3
+const OLE_EXCEL: u8 = 4
+const OLE_MESSAGE: u8 = 5
+
+/// Whether the file is an OLE file of `kind`: from what is in it, or else from the id of its root.
+priv fn is_ole(raw: [u8], kind: u8, classes: [str]) -> bool {
+    let found = ole_kind(raw)
+    if found == kind { return true }
+    if found != OLE_ANY { return false }
+    for x in classes { if has_class(raw, x) { return true } }
+    false
+}
+
+priv fn has_class(raw: [u8], hex: str) -> bool {
+    if raw.len() < 512 { return false }
+    let sector: u64 = if raw[26] == 4 && raw[27] == 0 { 4096 } else { 512 }
+    let at = sector * (1 + le32(raw, 48).to_u64()) + 80
+    raw.len() > at + 16 && hex_at(raw, at, hex)
+}
+
+priv fn is_xls(raw: [u8]) -> bool {
+    if is_ole(raw, OLE_EXCEL, ["1008020000000000", "2008020000000000"]) { return true }
+    if raw.len() < 520 { return false }
+    for x in ["0908100000060500", "fdffffff10", "fdffffff1f", "fdffffff22", "fdffffff23", "fdffffff28", "fdffffff29"] {
+        if hex_at(raw, 512, x) { return true }
+    }
+    raw.len() > 1152 && find(raw, 1152, "W\u{0}k\u{0}s\u{0}S\u{0}S\u{0}W\u{0}o\u{0}r\u{0}k\u{0}B\u{0}o\u{0}o\u{0}k").is_some()
+}
+
+priv fn is_ppt(raw: [u8]) -> bool {
+    if is_ole(raw, OLE_POWERPOINT, ["108d81649b4fcf1186ea00aa00b929e8", "70ae7bea3bfbcd11a90300aa00510ea3"]) { return true }
+    if raw.len() < 520 { return false }
+    for x in ["a0461df0", "006e1ef0", "0f00e803"] { if hex_at(raw, 512, x) { return true } }
+    raw.len() > 1152 && find(raw, 1152, "P\u{0}o\u{0}w\u{0}e\u{0}r\u{0}P\u{0}o\u{0}i\u{0}n\u{0}t\u{0} D\u{0}o\u{0}c\u{0}u\u{0}m\u{0}e\u{0}n\u{0}t").is_some()
+}
+
+/// An OLE file: a small file system of sectors, each naming the next one.
+priv struct Ole {
+    sector: u64
+    small_sector: u64
+    small_below: u64
+    /// Where the table of next sectors is, and how many entries it has.
+    table: Vec<i64>
+    entries: i64
+    /// The same for small sectors.
+    small_table: Vec<i64>
+    folder: Vec<u8>
+    /// The stream that holds the small sectors.
+    pool: Option<Vec<u8>>
+    has_pool: bool
+    child: i64
+    root_class: Vec<u8>
+}
+
+priv struct Entry {
+    name: str
+    kind: u8
+    left: i64
+    right: i64
+    child: i64
+    first: i64
+    size: u64
+}
+
+/// The number of a sector; negative for none.
+priv fn sector_id(raw: [u8], at: u64) -> i64 {
+    let n = le32(raw, at).to_i64()
+    if n >= 0x80000000 { n - 0x100000000 } else { n }
+}
+
+/// Where a sector is; `None` when the file ends before it.
+priv fn sector_at(raw: [u8], size: u64, id: i64) -> Option<(u64, u64)> {
+    if id < 0 { return .None }
+    let from = size * (1 + id.to_u64())
+    let to = std.num.min(from + size, raw.len())
+    if from >= raw.len() || to - from < 4 { .None } else { .Some((from, to)) }
+}
+
+priv fn next_sector(raw: [u8], o: Ole, id: i64) -> i64 {
+    let each = o.sector / 4
+    let i = id.to_u64()
+    if i / each >= o.table.len() { return -1 }
+    sector_id(raw, o.sector * (1 + o.table[i / each].to_u64()) + 4 * (i % each))
+}
+
+priv fn read_sectors(raw: [u8], o: Ole, first: i64, size: u64) -> Option<Vec<u8>> {
+    if first >= 0 {
+        let most = raw.len() / o.sector + 1
+        let count: u64 = 0
+        let at = first
+        let in_a_row = true
+        while at >= 0 && at < o.entries {
+            count += 1
+            if count > most {
+                in_a_row = false
+                break
+            }
+            let next = next_sector(raw, o, at)
+            if next >= 0 && next != at + 1 {
+                in_a_row = false
+                break
+            }
+            at = next
+        }
+        if in_a_row {
+            let from = o.sector * (1 + first.to_u64())
+            if from >= raw.len() { return .None }
+            let to = std.num.min(from + count * o.sector, raw.len())
+            if size > 0 && size < to - from { to = from + size }
+            return .Some(raw[from..to].to_vec())
+        }
+    }
+    let out: Vec<u8> = []
+    let at = first
+    while at >= 0 && at < o.entries && out.len() < raw.len() {
+        let (from, to) = sector_at(raw, o.sector, at) ?? break
+        for i in from..to { out.push(raw[i]) }
+        at = next_sector(raw, o, at)
+    }
+    if size > 0 && size < out.len() { out.truncate(size) }
+    .Some(out)
+}
+
+priv fn read_small(raw: [u8], o: Ole, first: i64, size: u64) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    if o.pool is .Some(pool) {
+        let at = first
+        while at >= 0 {
+            let from = at.to_u64() * o.small_sector
+            if from + o.small_sector > pool.len() { break }
+            for i in from..from + o.small_sector { out.push(pool[i]) }
+            if (size > 0 && out.len() >= size) || out.len() >= pool.len() { break }
+            let each = o.sector / 4
+            let n = at.to_u64()
+            at = -1
+            if n / each < o.small_table.len() {
+                if sector_at(raw, o.sector, o.small_table[n / each]) is .Some((a, b)) {
+                    if n % each < (b - a) / 4 { at = sector_id(raw, a + 4 * (n % each)) }
+                }
+            }
+        }
+        if size > 0 && size < out.len() { out.truncate(size) }
+        return .Some(out)
+    }
+    .None
+}
+
+priv fn read_ole(raw: [u8]) -> Option<Ole> {
+    if raw.len() < 512 || !hex_at(raw, 0, "d0cf11e0a1b11ae1") { return .None }
+    let (big, small) = (le16(raw, 30), le16(raw, 32))
+    if big > 20 || small > 20 || big < 7 { return .None }
+    let o = Ole { sector: 1u64 << big.to_u64(), small_sector: 1u64 << small.to_u64(), small_below: le32(raw, 56).to_u64(), table: [], entries: 0, small_table: [], folder: [], pool: .None, has_pool: false, child: -1, root_class: [] }
+    let most = raw.len() / o.sector + 1
+    for i in 0..109 {
+        let id = sector_id(raw, 76 + 4 * i)
+        if id < 0 { break }
+        o.table.push(id)
+    }
+    let more = sector_id(raw, 68)
+    let left = le32(raw, 72)
+    let going = more >= 0 && left > 0
+    while going && left > 0 && more >= 0 {
+        left -= 1
+        let (from, to) = sector_at(raw, o.sector, more) ?? break
+        let last = o.sector / 4 - 1
+        for k in 0..last {
+            if from + 4 * k + 4 > to || sector_id(raw, from + 4 * k) < 0 {
+                going = false
+                break
+            }
+            o.table.push(sector_id(raw, from + 4 * k))
+            if o.table.len() > most {
+                going = false
+                break
+            }
+        }
+        if from + 4 * last + 4 > to { break }
+        more = sector_id(raw, from + 4 * last)
+    }
+    for id in o.table {
+        let from = o.sector * (1 + id.to_u64())
+        if from >= raw.len() { break }
+        let rest = raw.len() - from
+        o.entries += (std.num.min(rest, o.sector) / 4).to_i64()
+        if rest < o.sector { break }
+    }
+    let at = sector_id(raw, 60)
+    while at >= 0 && at < o.entries && sector_at(raw, o.sector, at).is_some() {
+        o.small_table.push(at)
+        if o.small_table.len() > most { break }
+        at = next_sector(raw, o, at)
+    }
+    o.folder = read_sectors(raw, o, sector_id(raw, 48), 0) ?? []
+    for i in 0..o.folder.len() / 128 {
+        let e = entry(o, i)
+        if e.kind != 5 { continue }
+        o.child = e.child
+        o.root_class = o.folder[i * 128 + 80..i * 128 + 96].to_vec()
+        if e.first >= 0 {
+            o.has_pool = true
+            o.pool = read_sectors(raw, o, e.first, e.size)
+        }
+        break
+    }
+    .Some(o)
+}
+
+priv fn entry(o: Ole, i: u64) -> Entry {
+    let at = i * 128
+    let name: Vec<u8> = []
+    for j in 0..std.num.min(le16(o.folder, at + 64).to_u64(), 64) / 2 {
+        if o.folder[at + 2 * j] == 0 && o.folder[at + 2 * j + 1] == 0 { break }
+        name.push(o.folder[at + 2 * j])
+    }
+    Entry { name: std.text.from_utf8_lossy(name), kind: o.folder[at + 66], left: sector_id(o.folder, at + 68), right: sector_id(o.folder, at + 72), child: sector_id(o.folder, at + 76), first: sector_id(o.folder, at + 116), size: le32(o.folder, at + 120).to_u64() }
+}
+
+/// What is in the root folder, in the order Go goes through it.
+priv fn root_entries(o: Ole) -> Vec<Entry> {
+    let out: Vec<Entry> = []
+    let n = o.folder.len() / 128
+    if o.child < 0 || o.child >= n.to_i64() {
+        for i in 0..n { out.push(entry(o, i)) }
+        return out
+    }
+    let todo: Vec<i64> = [o.child]
+    while todo.len() > 0 {
+        let id = todo.pop() ?? break
+        if id < 0 || id >= n.to_i64() { continue }
+        if out.len() >= n { break }
+        let e = entry(o, id.to_u64())
+        for x in [e.left, e.right] { if x >= 0 && todo.len() < 64 { todo.push(x) } }
+        out.push(e)
+    }
+    out
+}
+
+priv fn ole_kind(raw: [u8]) -> u8 {
+    let o = read_ole(raw) ?? return OLE_ANY
+    if hex_at(o.root_class, 0, "84100c0000000000c000000000000046") { return OLE_INSTALLER }
+    let all = root_entries(o)
+    for name in ["\u{5}SummaryInformation", "\u{5}DocumentSummaryInformation"] {
+        for e in all {
+            if e.kind != 2 || e.name != name { continue }
+            let data = if e.size < o.small_below && o.has_pool { read_small(raw, o, e.first, e.size) } else { read_sectors(raw, o, e.first, e.size) }
+            if data is .Some(d) {
+                let app = made_by(d)
+                for (word, kind) in [("WORD", 2u8), ("EXCEL", 4u8), ("POWERPOINT", 3u8), ("ADVANCED INSTALLER", 1u8), ("INSTALLSHIELD", 1u8), ("MICROSOFT PATCH COMPILER", 1u8), ("NANT", 1u8), ("WINDOWS INSTALLER", 1u8)] {
+                    if app.contains(word) { return kind }
+                }
+                for x in all {
+                    let upper = std.text.ascii_upper_str(x.name)
+                    for (word, kind) in [("BOOK", 4u8), ("WORKBOOK", 4u8), ("WORDDOCUMENT", 2u8), ("POWERPOINT", 3u8), ("DIGITALSIGNATURE", 1u8)] {
+                        if upper.contains(word) { return kind }
+                    }
+                }
+                return OLE_ANY
+            }
+            break
+        }
+    }
+    for e in all {
+        if e.kind == 2 {
+            if e.name == "Book" || e.name == "Workbook" { return OLE_EXCEL }
+            if e.name == "WordDocument" { return OLE_WORD }
+            if e.name == "PowerPoint Document" { return OLE_POWERPOINT }
+            if e.name == "__properties_version1.0" { return OLE_MESSAGE }
+        } else if e.kind == 1 && e.name == "__recip_version1.0_#00000000" {
+            return OLE_MESSAGE
+        }
+    }
+    OLE_ANY
+}
+
+/// The name of the program in a summary, in capitals; empty when there is none.
+priv fn made_by(s: [u8]) -> str {
+    if s.len() < 48 { return "" }
+    let from = le32(s, 44).to_u64()
+    if from + 8 > s.len() { return "" }
+    let part = s[from..s.len()]
+    let (size, count) = (le32(part, 0).to_u64(), le32(part, 4).to_u64())
+    if size > part.len() || count > 65536 || 8 + 8 * count > size { return "" }
+    for i in 0..count {
+        if le32(part, 8 + 8 * i) != 0x12 { continue }
+        let at = le32(part, 12 + 8 * i).to_u64()
+        if at + 8 > size { return "" }
+        let kind = le32(part, at)
+        let step: u64 = if (kind & 0x1FFF) == 0x1E { 1 } else if (kind & 0x1FFF) == 0x1F { 2 } else { return "" }
+        let end = at + 8 + le32(part, at + 4).to_u64() * step
+        if end > size { return "" }
+        let out: Vec<u8> = []
+        let j = at + 8
+        while j + step <= end && part[j] != 0 {
+            if part[j] >= 0x20 && part[j] < 0x7F { out.push(part[j]) }
+            j += step
+        }
+        return std.text.ascii_upper_str(std.text.from_utf8_lossy(out))
+    }
+    ""
+}
+
+// ---- Text ----------------------------------------------------------------------------------
+
+priv fn bom(raw: [u8]) -> str {
+    if hex_at(raw, 0, "efbbbf") { return "utf-8" }
+    if hex_at(raw, 0, "0000feff") { return "utf-32be" }
+    if hex_at(raw, 0, "fffe0000") { return "utf-32le" }
+    if hex_at(raw, 0, "feff") { return "utf-16be" }
+    if hex_at(raw, 0, "fffe") { return "utf-16le" }
+    ""
+}
+
+priv fn is_text(raw: [u8]) -> bool {
+    if bom(raw) != "" { return true }
+    for c in raw { if c <= 8 || c == 11 || (c >= 14 && c <= 26) || (c >= 28 && c <= 31) { return false } }
+    true
+}
+
+priv fn space(c: u8) -> bool { c == 9 || c == 10 || c == 12 || c == 13 || c == 32 }
+
+/// The byte at `at`, or 0 past the end.
+priv fn peek(raw: [u8], at: u64) -> u8 { if at < raw.len() { raw[at] } else { 0 } }
+
+priv fn skip_space(raw: [u8], at: u64) -> u64 {
+    let i = at
+    while i < raw.len() && space(raw[i]) { i += 1 }
+    i
+}
+
+/// Where the line at `at` starts and ends; moves `at` to the next one.
+priv fn next_line(raw: [u8], mut at: u64) -> (u64, u64) {
+    let from = at
+    while at < raw.len() && raw[at] != 10 { at += 1 }
+    let to = if at > from && raw[at - 1] == 13 { at - 1 } else { at }
+    if at < raw.len() { at += 1 }
+    (from, to)
+}
+
+/// One space of the pattern stands for one or more.
+const ANY_SPACE: u8 = 1
+/// Capitals of the pattern stand for both cases.
+const NO_CASE: u8 = 2
+/// A space or the end has to follow.
+const WORD: u8 = 4
+
+/// How long what fits `p` at `at` is.
+fn matches(raw: [u8], at: u64, p: str, how: u8) -> Option<u64> {
+    let i = at
+    let j: u64 = 0
+    while j < p.len() {
+        if i >= raw.len() { return .None }
+        let (c, want) = (raw[i], p.byte(j))
+        i += 1
+        j += 1
+        if (how & NO_CASE) != 0 && want >= 'A' && want <= 'Z' {
+            if (if c >= 'a' && c <= 'z' { c - 32 } else { c }) != want { return .None }
+        } else if (how & ANY_SPACE) != 0 && space(want) {
+            if !space(c) { return .None }
+            if j < p.len() && !space(p.byte(j)) { i = skip_space(raw, i) }
+        } else if c != want {
+            return .None
+        }
+    }
+    if (how & WORD) != 0 && i < raw.len() && !space(raw[i]) { return .None }
+    .Some(i - at)
+}
+
+/// Whether the file starts with one of `sigs`, in either case, and has more after it.
+priv fn begins(raw: [u8], sigs: [str]) -> bool {
+    for x in sigs {
+        if raw.len() < x.len() + 1 { continue }
+        let same = true
+        for i in 0..x.len() {
+            let want = x.byte(i)
+            if (if want >= 'A' && want <= 'Z' { raw[i] & 0xDF } else { raw[i] }) != want { same = false }
+        }
+        if same { return true }
+    }
+    false
+}
+
+/// Whether the file starts with one of the tags `sigs`.
+priv fn is_markup(raw: [u8], sigs: [str]) -> bool {
+    let b = raw[skip_space(raw, if hex_at(raw, 0, "efbbbf") { 3 } else { 0 })..raw.len()]
+    for x in sigs { if begins(b, [x.clone()]) && (space(b[x.len()]) || b[x.len()] == '>') { return true } }
+    false
+}
+
+/// Whether the start of an XML file has the tag `tag` and, after it, one of `spaces`.
+priv fn is_xml(raw: [u8], tag: str, spaces: [str]) -> bool {
+    let from = skip_space(raw, 0)
+    let b = raw[from..std.num.min(raw.len(), from + 512)]
+    if spaces.len() == 0 { return (find(b, 0, tag) ?? 0) > 0 }
+    for x in spaces {
+        let at = find(b, 0, x) ?? continue
+        if tag == "" {
+            if at > 0 { return true }
+        } else if (find(b, 0, tag) ?? at) < at {
+            return true
+        }
+    }
+    false
+}
+
+/// Whether the first line runs one of `programs`.
+priv fn runs(raw: [u8], programs: [str], how: u8) -> bool {
+    let at: u64 = 0
+    let (from, to) = next_line(raw, mut at)
+    if to - from < 2 || !starts(raw, "#!") { return false }
+    let line = raw[skip_space(raw[0..to], 2)..to]
+    for x in programs {
+        // Only `env` is followed by a space.
+        if matches(line, 0, x, how | ANY_SPACE).is_some() { return true }
+    }
+    false
+}
+
+priv fn holds_text(raw: [u8], name: str) -> bool {
+    match name {
+        "HTML" => is_markup(raw, ["<!DOCTYPE HTML", "<HTML", "<HEAD", "<SCRIPT", "<IFRAME", "<H1", "<DIV", "<FONT", "<TABLE", "<A", "<STYLE", "<TITLE", "<B", "<BODY", "<BR", "<P", "<!--"])
+        "XML" => is_markup(raw, ["<?XML"])
+        "Owl2" => is_xml(raw, "<Ontology", ["xmlns=\"http://www.w3.org/2002/07/owl#\""])
+        "Rss" => is_xml(raw, "<rss", [])
+        "Atom" => is_xml(raw, "<feed", ["xmlns=\"http://www.w3.org/2005/Atom\""])
+        "Kml" => is_xml(raw, "<kml", ["xmlns=\"http://www.opengis.net/kml/2.2\"", "xmlns=\"http://earth.google.com/kml/2.0\"", "xmlns=\"http://earth.google.com/kml/2.1\"", "xmlns=\"http://earth.google.com/kml/2.2\""])
+        "Xliff" => is_xml(raw, "<xliff", ["xmlns=\"urn:oasis:names:tc:xliff:document:1.2\""])
+        "Collada" => is_xml(raw, "<COLLADA", ["xmlns=\"http://www.collada.org/2005/11/COLLADASchema\""])
+        "Gml" => is_xml(raw, "", ["xmlns:gml=\"http://www.opengis.net/gml\"", "xmlns:gml=\"http://www.opengis.net/gml/3.2\"", "xmlns:gml=\"http://www.opengis.net/gml/3.3/exr\""])
+        "Gpx" => is_xml(raw, "<gpx", ["xmlns=\"http://www.topografix.com/GPX/1/1\""])
+        "Tcx" => is_xml(raw, "<TrainingCenterDatabase", ["xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\""])
+        "X3d" => is_xml(raw, "<X3D", ["xmlns:xsd=\"http://www.w3.org/2001/XMLSchema-instance\""])
+        "Amf" => is_xml(raw, "<amf", [])
+        "Threemf" => is_xml(raw, "<model", ["xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\""])
+        "Xfdf" => is_xml(raw, "<xfdf", ["xmlns=\"http://ns.adobe.com/xfdf/\""])
+        "CDXXML" => is_xml(raw, "<bom", ["xmlns=\"http://cyclonedx.org/schema/bom/"])
+        "XHTML" => has_pattern(raw[0..std.num.min(raw.len(), 1024)], "<!DOCTYPE HTML") || has_pattern(raw[0..std.num.min(raw.len(), 1024)], "<HTML XMLNS=")
+        "VCard" => begins(raw, ["BEGIN:VCARD\n", "BEGIN:VCARD\r\n"])
+        "ICalendar" => begins(raw, ["BEGIN:VCALENDAR\n", "BEGIN:VCALENDAR\r\n"])
+        "Php" => begins(raw, ["<?PHP", "<?\n", "<?\r", "<? "]) || runs(raw, ["/usr/local/bin/php", "/usr/bin/php", "/usr/bin/env php", "/usr/bin/env -S php"], 0)
+        "Js" => runs(raw, ["/bin/node", "/usr/bin/node", "/usr/bin/env node", "/usr/bin/env -S node"], 0)
+        "Lua" => runs(raw, ["/usr/bin/lua", "/usr/local/bin/lua", "/usr/bin/env lua", "/usr/bin/env -S lua"], WORD)
+        "Perl" => runs(raw, ["/usr/bin/perl", "/usr/bin/env perl", "/usr/bin/env -S perl"], WORD)
+        "Python" => runs(raw, ["/usr/bin/python", "/usr/local/bin/python", "/usr/bin/env python", "/usr/bin/env -S python"], 0)
+        "Ruby" => runs(raw, ["/usr/bin/ruby", "/usr/local/bin/ruby", "/usr/bin/env ruby", "/usr/bin/env -S ruby"], 0)
+        "Tcl" => runs(raw, ["/usr/bin/tcl", "/usr/local/bin/tcl", "/usr/bin/env tcl", "/usr/bin/env -S tcl", "/usr/bin/wish", "/usr/local/bin/wish", "/usr/bin/env wish", "/usr/bin/env -S wish"], 0)
+        "Shell" => runs(raw, ["/bin/sh"], WORD) || is_shell(raw)
+        "JSON" => is_json(raw, "json")
+        "GeoJSON" => is_json(raw, "geo")
+        "HAR" => is_json(raw, "har")
+        "GLTF" => is_json(raw, "gltf")
+        "CDXJSON" => is_json(raw, "cdx")
+        "NdJSON" => is_json_lines(raw)
+        "Svg" => is_svg(raw)
+        "Srt" => is_srt(raw)
+        "Vtt" => is_vtt(raw)
+        "RFC822" => is_mail(raw)
+        "GEDCOM" => is_gedcom(raw)
+        "CSV" => is_table(raw, ',')
+        "TSV" => is_table(raw, 9)
+        "NetPBM" => is_netpbm(raw, "P1\n", "P4\n")
+        "NetPGM" => is_netpbm(raw, "P2\n", "P5\n")
+        "NetPPM" => is_netpbm(raw, "P3\n", "P6\n")
+        "NetPAM" => is_pam(raw)
+        _ => false
+    }
+}
+
+priv fn has_pattern(raw: [u8], p: str) -> bool {
+    let i: u64 = 0
+    while i + p.len() <= raw.len() {
+        if matches(raw, i, p, ANY_SPACE | NO_CASE).is_some() { return true }
+        i += 1
+    }
+    false
+}
+
+priv fn is_shell(raw: [u8]) -> bool {
+    for x in ["bash", "csh", "dash", "ksh", "tcsh", "zsh"] {
+        let all: Vec<str> = ["/bin/$x", "/usr/local/bin/$x", "/usr/bin/env $x", "/usr/bin/env -S $x"]
+        if runs(raw, all, WORD) { return true }
+    }
+    false
+}
+
+priv fn is_vtt(raw: [u8]) -> bool {
+    let at: u64 = if hex_at(raw, 0, "efbbbf") { 3 } else { 0 }
+    text_at(raw, at, "WEBVTT") && (raw.len() == at + 6 || raw[at + 6] == 10 || raw[at + 6] == 13 || raw[at + 6] == 32 || raw[at + 6] == 9)
+}
+
+priv fn is_mail(raw: [u8]) -> bool {
+    let at: u64 = 0
+    for i in 0..21 {
+        let (from, to) = next_line(raw, mut at)
+        let line = raw[from..to]
+        let known = false
+        for x in ["From: ", "To: ", "Date: ", "Subject: ", "Received: ", "Relay-Version: ", "#! rnews", "N#! rnews", "Forward to", "Pipe to", "Content-Type: ", "Content-Transfer-Encoding: "] { if starts(line, x) { known = true } }
+        // Only the capitals of these stand for both cases.
+        for x in ["Message-ID: ", "CC: ", "DELIVERED-TO: ", "RETURN-PATH: "] { if matches(line, 0, x, NO_CASE).is_some() { known = true } }
+        if i == 0 && !known { return false }
+        if i > 0 && known { return true }
+    }
+    false
+}
+
+priv fn is_gedcom(raw: [u8]) -> bool {
+    let at: u64 = if hex_at(raw, 0, "efbbbf") { 3 } else if hex_at(raw, 0, "feff") || hex_at(raw, 0, "fffe") { 2 } else { 0 }
+    at = skip_space(raw, at)
+    for i in 0..11 {
+        let (from, to) = next_line(raw, mut at)
+        if i == 0 && !(to - from == 6 && text_at(raw, from, "0 HEAD")) { return false }
+        if i > 0 && to - from == 6 && text_at(raw, from, "1 GEDC") { return true }
+    }
+    false
+}
+
+priv fn is_srt(raw: [u8]) -> bool {
+    let at: u64 = 0
+    let (a, b) = next_line(raw, mut at)
+    if b - a != 1 || raw[a] != '1' { return false }
+    let (from, to) = next_line(raw, mut at)
+    if to - from != 29 || !text_at(raw, from + 12, " --> ") { return false }
+    let first = clock(raw, from) ?? return false
+    let second = clock(raw, from + 17) ?? return false
+    if first > second { return false }
+    let (c, d) = next_line(raw, mut at)
+    d > c
+}
+
+/// `15:04:05,000` in thousandths of a second.
+priv fn clock(raw: [u8], at: u64) -> Option<u64> {
+    let n: Vec<u64> = [0]
+    for i in 0..12 {
+        let c = raw[at + i]
+        if i == 2 || i == 5 || i == 8 {
+            if c != (if i == 8 { ',' } else { ':' }) { return .None }
+            n.push(0)
+        } else {
+            if c < '0' || c > '9' { return .None }
+            n[n.len() - 1] = n[n.len() - 1] * 10 + (c - '0').to_u64()
+        }
+    }
+    if n[0] > 23 || n[1] > 59 || n[2] > 59 { return .None }
+    .Some(((n[0] * 60 + n[1]) * 60 + n[2]) * 1000 + n[3])
+}
+
+priv fn is_netpbm(raw: [u8], plain: str, packed: str) -> bool {
+    if !starts(raw, plain) && !starts(raw, packed) { return false }
+    let at: u64 = 3
+    let (from, to) = (0u64, 0u64)
+    for _ in 0..128 {
+        let (a, b) = next_line(raw, mut at)
+        from = a
+        to = b
+        if a < b && raw[a] == '#' { continue }
+        from = skip_space(raw[0..b], a)
+        if at == raw.len() || from < to { break }
+    }
+    for _ in 0..2 {
+        let end = from
+        while end < to && !space(raw[end]) { end += 1 }
+        if !is_size(raw[from..end]) { return false }
+        from = skip_space(raw[0..to], end)
+    }
+    true
+}
+
+/// Whether `s` is a number above zero that fits Go's int64.
+priv fn is_size(s: [u8]) -> bool {
+    let text = std.text.from_utf8_lossy(if s.len() > 1 && s[0] == '+' { s[1..s.len()] } else { s })
+    for i in 0..text.len() { if text.byte(i) < '0' || text.byte(i) > '9' { return false } }
+    let n = std.num.parse_u64(text) ?? 0
+    n > 0 && n <= 9223372036854775807
+}
+
+priv fn is_pam(raw: [u8]) -> bool {
+    if !starts(raw, "P7\n") { return false }
+    let seen = [false, false, false, false]
+    let at: u64 = 0
+    for _ in 0..128 {
+        let (from, to) = next_line(raw, mut at)
+        let line = raw[from..to]
+        if peek(line, 0) == '#' || line.len() == 0 {
+            if at == raw.len() { return false }
+            continue
+        }
+        if starts(line, "WIDTH ") { seen[0] = true }
+        if starts(line, "HEIGHT ") { seen[1] = true }
+        if starts(line, "DEPTH ") { seen[2] = true }
+        if starts(line, "MAXVAL ") { seen[3] = true }
+        if starts(line, "ENDHDR") { return seen[0] && seen[1] && seen[2] && seen[3] }
+    }
+    false
+}
+
+// ---- Comma-separated values ----------------------------------------------------------------
+
+priv struct Row { from: u64, to: u64, cut: bool }
+
+priv fn row(raw: [u8], mut at: u64) -> Row {
+    let from = at
+    while at < raw.len() && raw[at] != 10 { at += 1 }
+    if at < raw.len() { at += 1 }
+    if at > from && raw[at - 1] == 13 { return Row { from, to: at - 1, cut: false } }
+    if at >= from + 2 && raw[at - 2] == 13 && raw[at - 1] == 10 { return Row { from, to: at - 2, cut: true } }
+    Row { from, to: at, cut: false }
+}
+
+/// How many fields the next line with any has; 0 at the end.
+priv fn count_fields(raw: [u8], comma: u8, mut at: u64) -> u64 {
+    let r = row(raw, mut at)
+    loop {
+        let blank = r.from == r.to || (r.to == r.from + 1 && raw[r.from] == 10)
+        if !blank && raw[r.from] != '#' { break }
+        if r.from == r.to && at == raw.len() { return 0 }
+        r = row(raw, mut at)
+    }
+    let fields: u64 = 0
+    let (i, to, cut) = (r.from, r.to, r.cut)
+    loop {
+        fields += 1
+        if i >= to || raw[i] != '"' {
+            while i < to && raw[i] != comma { i += 1 }
+            if i >= to { return fields }
+            i += 1
+            continue
+        }
+        i += 1
+        loop {
+            let q = i
+            while q < to && raw[q] != '"' { q += 1 }
+            if q < to {
+                i = q + 1
+                if i < to && raw[i] == '"' {
+                    i += 1
+                } else if i < to && raw[i] == comma {
+                    i += 1
+                    break
+                } else if i == to || (i + 1 == to && raw[i] == 10) {
+                    return fields
+                }
+            } else if i < to || cut {
+                let next = row(raw, mut at)
+                i = next.from
+                to = next.to
+                cut = next.cut
+            } else {
+                return fields
+            }
+        }
+    }
+}
+
+priv fn is_table(raw: [u8], comma: u8) -> bool {
+    let at: u64 = 0
+    let want = count_fields(raw, comma, mut at)
+    if want < 2 { return false }
+    let lines: u64 = 1
+    loop {
+        let n = count_fields(raw, comma, mut at)
+        if n == 0 { break }
+        if n != want {
+            // The last line may have been cut off.
+            if raw.len() >= LIMIT && n < want && at == raw.len() { break }
+            return false
+        }
+        lines += 1
+        if lines >= 10 { return true }
+    }
+    lines >= 2
+}
+
+// ---- JSON ----------------------------------------------------------------------------------
+
+/// A pass over JSON that keeps track of how far it got, since the file may have been cut off.
+priv struct Pass {
+    /// Bytes looked at.
+    seen: u64
+    path: Vec<str>
+    /// What to look for: a name in [[wanted]], or `json` for nothing.
+    query: str
+    satisfied: bool
+}
+
+priv fn is_json(raw: [u8], query: str) -> bool {
+    let first = peek(raw, skip_space(raw, 0))
+    if first != '{' && !(first == '[' && query == "json") { return false }
+    let p = Pass { seen: 0, path: [], query: query.clone(), satisfied: query == "json" }
+    let done = json_value(mut p, raw, 0, 0)
+    p.satisfied && (if raw.len() < LIMIT { done == raw.len() } else { p.seen == raw.len() })
+}
+
+priv fn is_json_lines(raw: [u8]) -> bool {
+    let at: u64 = 0
+    let lines: u64 = 0
+    let whole = false
+    while at < raw.len() {
+        let (from, to) = next_line(raw, mut at)
+        let line = raw[from..to]
+        let p = Pass { seen: 0, path: [], query: "json", satisfied: true }
+        let done = json_value(mut p, line, 0, 0)
+        if (if at == raw.len() { p.seen } else { done }) != line.len() { return false }
+        let first = peek(line, json_space(line, 0))
+        if first == '[' || first == '{' { whole = true }
+        lines += 1
+    }
+    lines > 1 && whole
+}
+
+priv fn json_space(b: [u8], at: u64) -> u64 {
+    let i = at
+    while i < b.len() && (b[i] == 32 || b[i] == 9 || b[i] == 13 || b[i] == 10) { i += 1 }
+    i
+}
+
+priv fn skip(mut p: Pass, b: [u8], at: u64) -> u64 {
+    let i = json_space(b, at)
+    p.seen += i - at
+    i
+}
+
+/// Whether the path the pass is at is one that the query looks for.
+priv fn wanted(p: Pass) -> bool {
+    let n = p.path.len()
+    if n == 1 { return (p.query == "geo" && p.path[0] == "type") || (p.query == "cdx" && p.path[0] == "bomFormat") }
+    if n != 2 { return false }
+    if p.query == "gltf" { return p.path[0] == "asset" && p.path[1] == "version" }
+    p.query == "har" && p.path[0] == "log" && (p.path[1] == "version" || p.path[1] == "creator" || p.path[1] == "entries")
+}
+
+priv fn wanted_value(query: str, value: str) -> bool {
+    match query {
+        "geo" => among(["\"Feature\"", "\"FeatureCollection\"", "\"Point\"", "\"LineString\"", "\"Polygon\"", "\"MultiPoint\"", "\"MultiLineString\"", "\"MultiPolygon\"", "\"GeometryCollection\""], value)
+        "gltf" => value == "\"1.0\"" || value == "\"2.0\""
+        "cdx" => value == "\"CycloneDX\""
+        _ => true
+    }
+}
+
+/// The end of the value at `at`; `at` or the start of a wrong value when there is none.
+priv fn json_value(mut p: Pass, b: [u8], at: u64, depth: u64) -> u64 {
+    if depth > 4096 { return at }
+    let i = skip(mut p, b, at)
+    if i >= b.len() { return at }
+    let c = b[i]
+    let end: u64 = 0
+    if c == '"' || c == '[' || c == '{' {
+        i += 1
+        p.seen += 1
+        end = if c == '"' { json_string(mut p, b, i) } else if c == '[' { json_list(mut p, b, i, depth + 1) } else { json_object(mut p, b, i, depth + 1) }
+    } else if c == 't' {
+        end = json_word(mut p, b, i, "true")
+    } else if c == 'f' {
+        end = json_word(mut p, b, i, "false")
+    } else if c == 'n' {
+        end = json_word(mut p, b, i, "null")
+    } else {
+        end = json_number(mut p, b, i)
+    }
+    if end == 0 { return i }
+    skip(mut p, b, end)
+}
+
+// These give the end of what they read, or 0 when it is wrong or cut off.
+
+priv fn json_word(mut p: Pass, b: [u8], at: u64, word: str) -> u64 {
+    for i in 0..word.len() {
+        if peek(b, at + i) != word.byte(i) { return 0 }
+        p.seen += 1
+    }
+    at + word.len()
+}
+
+priv fn json_string(mut p: Pass, b: [u8], at: u64) -> u64 {
+    let i = at
+    while i < b.len() {
+        let c = b[i]
+        i += 1
+        p.seen += 1
+        if c == '"' { return i }
+        if c != '\\' { continue }
+        let e = peek(b, i)
+        if e != '"' && e != '\\' && e != '/' && e != 'b' && e != 'f' && e != 'n' && e != 'r' && e != 't' && e != 'u' { return 0 }
+        i += 1
+        p.seen += 1
+        if e != 'u' { continue }
+        for _ in 0..4 {
+            if i >= b.len() { break }
+            if std.enc.hex_nibble(b[i]).is_none() { return 0 }
+            i += 1
+            p.seen += 1
+        }
+    }
+    0
+}
+
+priv fn json_number(mut p: Pass, b: [u8], at: u64) -> u64 {
+    let i = at
+    if peek(b, i) == '-' { i += 1 }
+    let from = i
+    while peek(b, i) >= '0' && peek(b, i) <= '9' { i += 1 }
+    let got = i > from
+    if peek(b, i) == '.' {
+        i += 1
+        let after = i
+        while peek(b, i) >= '0' && peek(b, i) <= '9' { i += 1 }
+        got = got || i > after
+    }
+    if got && (peek(b, i) == 'e' || peek(b, i) == 'E') {
+        i += 1
+        if peek(b, i) == '+' || peek(b, i) == '-' { i += 1 }
+        let after = i
+        while peek(b, i) >= '0' && peek(b, i) <= '9' { i += 1 }
+        got = i > after
+    }
+    p.seen += i - at
+    if got { i } else { 0 }
+}
+
+priv fn json_list(mut p: Pass, b: [u8], at: u64, depth: u64) -> u64 {
+    let track = p.query != "json"
+    if track { p.path.push("[") }
+    let i = at
+    loop {
+        i = skip(mut p, b, i)
+        if i >= b.len() { return 0 }
+        if b[i] == ']' {
+            p.seen += 1
+            // Go leaves the path as it is when the list has values and no comma at the end.
+            if track { p.path.truncate(p.path.len() - 1) }
+            return i + 1
+        }
+        let end = json_value(mut p, b, i, depth)
+        if end == i || end >= b.len() { return 0 }
+        i = end + 1
+        if b[end] != ',' && b[end] != ']' { return 0 }
+        p.seen += 1
+        if b[end] == ']' { return i }
+    }
+}
+
+priv fn json_object(mut p: Pass, b: [u8], at: u64, depth: u64) -> u64 {
+    let track = p.query != "json"
+    let i = at
+    loop {
+        i = skip(mut p, b, i)
+        if i >= b.len() { return 0 }
+        if b[i] != '}' && b[i] != '"' { return 0 }
+        p.seen += 1
+        i += 1
+        if b[i - 1] == '}' { return i }
+        let end = json_string(mut p, b, i)
+        if end == 0 { return 0 }
+        if track { p.path.push(std.text.from_utf8_lossy(b[i..end - 1])) }
+        let hit = track && !p.satisfied && wanted(p)
+        i = skip(mut p, b, end)
+        if i >= b.len() || b[i] != ':' { return 0 }
+        p.seen += 1
+        i = skip(mut p, b, i + 1)
+        if i >= b.len() { return 0 }
+        let to = json_value(mut p, b, i, depth)
+        if to == i { return 0 }
+        if hit && wanted_value(p.query, std.text.from_utf8_lossy(b[i..to]).trim()) { p.satisfied = true }
+        if to >= b.len() || (b[to] != ',' && b[to] != '}') { return 0 }
+        if track { p.path.truncate(p.path.len() - 1) }
+        p.seen += 1
+        i = to + 1
+        if b[to] == '}' { return i }
+    }
+}
+
+// ---- Tags and encodings --------------------------------------------------------------------
+
+/// The name and value of one attribute, as places in the file.
+priv struct Attribute {
+    name: str
+    value: str
+    more: bool
+}
+
+priv fn cut(raw: [u8], from: u64, to: u64) -> str { std.text.from_utf8_lossy(raw[from..to]) }
+
+/// The next attribute of a tag, the way browsers look for `<meta charset>`.
+priv fn attribute(raw: [u8], mut at: u64) -> Attribute {
+    while space(peek(raw, at)) || peek(raw, at) == '/' { at += 1 }
+    let none = Attribute { name: "", value: "", more: false }
+    if peek(raw, at) == '>' { return none }
+    let from = at
+    loop {
+        let c = peek(raw, at)
+        if at < raw.len() { at += 1 }
+        if c == 0 { return none }
+        if c == '=' && at - 1 > from { return attribute_value(raw, mut at, cut(raw, from, at - 1)) }
+        if space(c) {
+            let name = cut(raw, from, at - 1)
+            at = skip_space(raw, at)
+            if peek(raw, at) != '=' { return Attribute { name, value: "", more: true } }
+            at += 1
+            return attribute_value(raw, mut at, name)
+        }
+        if c == '/' || c == '>' { return Attribute { name: cut(raw, from, at - 1), value: "", more: false } }
+    }
+}
+
+priv fn attribute_value(raw: [u8], mut at: u64, name: str) -> Attribute {
+    at = skip_space(raw, at)
+    let none = Attribute { name: name.clone(), value: "", more: false }
+    let from = at
+    let c = peek(raw, at)
+    if at < raw.len() { at += 1 }
+    if c == 0 || c == '>' { return none }
+    if c == '"' || c == '\'' {
+        while at < raw.len() && raw[at] != c { at += 1 }
+        if at >= raw.len() { return none }
+        at += 1
+        return Attribute { name: name.clone(), value: cut(raw, from + 1, at - 1), more: peek(raw, at) != 0 && peek(raw, at) != '>' }
+    }
+    loop {
+        let d = peek(raw, at)
+        if at < raw.len() { at += 1 }
+        if d == 0 { return none }
+        if space(d) || d == '>' { return Attribute { name: name.clone(), value: cut(raw, from, at - 1), more: d != '>' } }
+    }
+}
+
+/// Where the comment at `at` ends; `at` when there is none.
+priv fn after_comment(raw: [u8], at: u64) -> u64 {
+    if !text_at(raw, at, "<!--") { return at }
+    // The two dashes at the start may also be the ones at the end.
+    if find(raw, at + 2, "-->") is .Some(end) { return end + 3 }
+    at
+}
+
+priv fn is_svg(raw: [u8]) -> bool {
+    let at = skip_space(raw, 0)
+    if text_at(raw, at, "<?xml") {
+        loop {
+            let a = attribute(raw, mut at)
+            if a.name == "version" { return find(raw, at, "<svg").is_some() }
+            if !a.more { return false }
+        }
+    }
+    loop {
+        let next = after_comment(raw, at)
+        if next == at { break }
+        at = next
+    }
+    if !text_at(raw, at, "<svg") { return false }
+    loop {
+        let a = attribute(raw, mut at)
+        if a.name == "xmlns" && a.value == "http://www.w3.org/2000/svg" { return true }
+        if !a.more { return false }
+    }
+}
+
+priv fn plain_charset(raw: [u8]) -> str {
+    if raw.len() == 0 { return "" }
+    let known = bom(raw)
+    if known != "" { return known }
+    // A character may be cut off at the end.
+    let end = raw.len()
+    for back in 1..4 {
+        if back > raw.len() || raw[raw.len() - back] < 0x80 { break }
+        if (raw[raw.len() - back] & 0xC0) != 0x80 {
+            end = raw.len() - back
+            break
+        }
+    }
+    if std.bytes.is_valid_utf8(raw[0..end]) { return "utf-8" }
+    let set = "iso-8859-1"
+    for c in raw {
+        if c == 0x85 {
+            set = "windows-1252"
+        } else if c < 7 || (c > 13 && c < 32 && c != 27) || (c >= 0x7F && c < 0xA0) {
+            return ""
+        }
+    }
+    set
+}
+
+priv fn xml_charset(raw: [u8]) -> str {
+    let at: u64 = 0
+    loop {
+        at = skip_space(raw, at)
+        if raw.len() - at <= 5 { break }
+        at = (find(raw, at, "<?xml") ?? break) + 5
+        loop {
+            let a = attribute(raw, mut at)
+            if a.name.starts_with("encoding") && a.value != "" { return a.value }
+            if !a.more { break }
+        }
+    }
+    plain_charset(raw)
+}
+
+priv fn html_charset(raw: [u8]) -> str {
+    let known = bom(raw)
+    if known == "" { known = meta_charset(raw) }
+    if known == "" { known = plain_charset(raw) }
+    known
+}
+
+priv fn meta_charset(raw: [u8]) -> str {
+    let at: u64 = 0
+    loop {
+        let next = after_comment(raw, at)
+        if next != at {
+            at = next
+            continue
+        }
+        if raw.len() - at <= 5 || matches(raw, at, "<BODY", NO_CASE).is_some() { return "" }
+        if matches(raw, at, "<META", NO_CASE).is_none() {
+            at += 1
+            continue
+        }
+        at += 6
+        if !space(raw[at - 1]) && raw[at - 1] != '/' { return "" }
+        let names: Vec<str> = []
+        let pragma = false
+        let set: str = ""
+        // Whether the encoding only counts with `http-equiv`.
+        let needs: Option<bool> = .None
+        loop {
+            let a = attribute(raw, mut at)
+            let name = std.text.ascii_lower_str(a.name)
+            let empty = name == "" && a.value == ""
+            if !names.contains(name) && !(empty && (needs.is_none() || (needs == .Some(true) && !pragma))) {
+                if name == "http-equiv" && matches(std.bytes.of_str(a.value), 0, "CONTENT-TYPE", NO_CASE).is_some() { pragma = true }
+                if name == "content" {
+                    set = content_charset(a.value)
+                    if set != "" { needs = .Some(true) }
+                }
+                if name == "charset" {
+                    set = a.value.clone()
+                    needs = .Some(false)
+                }
+                names.push(name)
+            }
+            if !a.more { break }
+        }
+        if needs == .Some(false) || (needs == .Some(true) && pragma) { return set }
+    }
+}
+
+/// The encoding in the value of `<meta content>`.
+priv fn content_charset(value: str) -> str {
+    let s = std.bytes.of_str(value)
+    let at: u64 = 0
+    loop {
+        at = skip_space(s, (find(s, at, "charset") ?? return "") + 7)
+        let c = peek(s, at)
+        if at < s.len() { at += 1 }
+        if c != '=' { continue }
+        at = skip_space(s, at)
+        let quote = peek(s, at)
+        if quote == 0 { return "" }
+        let quoted = quote == '"' || quote == '\''
+        if quoted { at += 1 }
+        let from = at
+        while at < s.len() && (if quoted { s[at] != quote } else { s[at] != ';' && !space(s[at]) }) { at += 1 }
+        return cut(s, from, at).trim().clone()
+    }
+}
+
+priv fn split(s: str, sep: u8) -> Vec<str> {
+    let out: Vec<str> = []
+    let from: u64 = 0
+    for i in 0..s.len() {
+        if s.byte(i) == sep {
+            out.push(s[from..i].clone())
+            from = i + 1
+        }
+    }
+    out.push(s[from..s.len()].clone())
+    out
+}
+
+priv fn among(items: [str], s: str) -> bool {
+    for x in items { if x == s { return true } }
+    false
+}

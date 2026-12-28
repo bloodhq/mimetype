@@ -1,0 +1,12 @@
+namespace mimetype
+
+test "TestEmptyInput" { assert detect([]).is("text/plain") }
+
+test "TestIs" {
+    let xml = detect(b"<?xml version=\"1.0\"?><a/>")
+    assert xml.name.starts_with("text/xml")
+    assert xml.is("text/xml") && xml.is("application/xml")
+    assert xml.is("tEXT/XML") && xml.is("Application/xml")
+    assert xml.is("text/xml; charset=utf-8")
+    assert !xml.is("") && !xml.is("text/plain")
+}
