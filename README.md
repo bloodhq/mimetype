@@ -7,7 +7,7 @@ Tells which type a file is from its content, for Blood. It is a port of `github.
 ### Command line
 
 ```bash
-blood pkg add github:benallfree/blood-mimetype@v0.1.0 --name mimetype
+blood pkg add github:bloodhq/mimetype@v0.1.0
 ```
 
 This adds the package to `package.blood` and records the exact commit in `package.lock`.
@@ -21,7 +21,7 @@ deps: [
     Dep {
         name: "mimetype"
         source: .Git {
-            url: "https://github.com/benallfree/blood-mimetype.git"
+            url: "https://github.com/bloodhq/mimetype.git"
             tag: "v0.1.0"
         }
     }
