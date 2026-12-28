@@ -2,6 +2,22 @@
 
 Tells which type a file is from its content, for Blood. It is a port of `github.com/gabriel-vasile/mimetype` 1.4.16 (MIT): the same types, checked in the same order. It needs no capabilities and has no dependencies.
 
+Add it to `package.blood`, with the commit you want in place of `COMMIT`:
+
+```blood
+deps: [
+    Dep {
+        name: "mimetype"
+        source: .Git {
+            url: "https://github.com/benallfree/blood-mimetype.git"
+            rev: "COMMIT"
+        }
+    }
+]
+```
+
+Then call it:
+
 ```blood
 let kind = mimetype.detect(bytes)
 kind.name       // "image/png", or "text/plain; charset=utf-8"
