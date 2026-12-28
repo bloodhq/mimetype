@@ -2,7 +2,19 @@
 
 Tells which type a file is from its content, for Blood. It is a port of `github.com/gabriel-vasile/mimetype` 1.4.16 (MIT): the same types, checked in the same order. It needs no capabilities and has no dependencies.
 
-Add it to `package.blood`, with the commit you want in place of `COMMIT`:
+## Install
+
+### Command line
+
+```bash
+blood pkg add github:benallfree/blood-mimetype@v0.1.0 --name mimetype
+```
+
+This adds the package to `package.blood` and records the exact commit in `package.lock`.
+
+### By hand
+
+Add this to `package.blood`:
 
 ```blood
 deps: [
@@ -10,13 +22,15 @@ deps: [
         name: "mimetype"
         source: .Git {
             url: "https://github.com/benallfree/blood-mimetype.git"
-            rev: "COMMIT"
+            tag: "v0.1.0"
         }
     }
 ]
 ```
 
-Then call it:
+Then run `blood pkg lock`.
+
+## Use
 
 ```blood
 let kind = mimetype.detect(bytes)
